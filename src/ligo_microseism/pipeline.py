@@ -6,11 +6,14 @@ from ligo_microseism.signal_utils import compute_ASD, CRMS_Inband, _coherence, b
 from ligo_microseism.fir import FIR_Prediction, FIR_Normal_Eq, _safe_solve
 
 def LOFO(library, alphas=Alphas, band=FREQ_BAND):
+    # We strictly grab the folders assigned to the Training pool
     Train_names = list(library['Training'].keys())
 
+    # Concatenate using the nested dictionary path
     X_all = np.concatenate([library['Training'][name]['X'] for name in Train_names], axis=0)
     y_all = np.concatenate([library['Training'][name]['y'] for name in Train_names], axis=0)
 
+    # Global scalers anchored exclusively to the training pool
     X_Mean = X_all.mean(axis=0)
     X_Std = X_all.std(axis=0)
     y_Mean = y_all.mean(axis=0)
@@ -39,11 +42,10 @@ def LOFO(library, alphas=Alphas, band=FREQ_BAND):
     }
 
     D = A_Tot.shape[0]
-    ridge_cand = sorted(set(alphas), reverse=True)
-    last_good_alpha = None
-    last_good_score = None
-    tested_alphas = []
+    ridge_cand = sorted(set(alphas))
+    best = (None, np.inf)
     score_list = []
+    amp_ratio_list = []
     
     for alpha in ridge_cand:
         score = 0.0
@@ -56,20 +58,26 @@ def LOFO(library, alphas=Alphas, band=FREQ_BAND):
             yhat = FIR_Prediction(X_Train_Z[f], w_lofo)
             mask = ~np.isnan(yhat)
             score += CRMS_Inband(y_Train_Z[f][mask] - yhat[mask])
+            y_real_train = library['Training'][f]['y']
+            yhat_real = yhat[mask] * y_Std + y_Mean
+            amp_ratio = np.nanmax(np.abs(yhat_real)) / np.nanmax(np.abs(y_real_train[mask]))
+            amp_ratio_list.append(amp_ratio)
 
         score /= len(Train_names)
-        tested_alphas.append(alpha)
         score_list.append(score)
-        last_good_alpha = alpha
-        last_good_score = score
-        print(f' Alpha {alpha:.0e} -> Avg LOFO CRMS: {score:.4f}')
 
-    if last_good_alpha is None:
-        raise ValueError("Model instability in LOFO sweep.")
+        str_ratios = ", ".join([f"{r:.2f}" for r in amp_ratio_list])
+        print(f' Alpha {alpha:.0e} -> Avg LOFO CRMS: {score:.4f} | LOFO Amp Ratio: {[str_ratios]}')
+        if score < best[1] and np.max(amp_ratio_list) < 3.0:
+            best = (alpha, score)
 
+        amp_ratio_list = []
 
-    final_alpha = last_good_alpha
-    print(f'\nWinning Alpha: {final_alpha:.0e} | Avg LOFO CRMS: {last_good_score:.4f}')
+    if best[0] is None:
+        raise ValueError("Model instability: No alphas kept the amplitude ratio under 3.0 on the blind data.")
+
+    final_alpha = best[0]
+    print(f'\nWinning Alpha: {final_alpha:.0e} | Avg LOFO CRMS: {best[1]:.4f}')
 
     M_final = A_Tot.copy()
     M_final.flat[::D + 1] += final_alpha * n_Tot
@@ -237,4 +245,5 @@ def Sweep_Cavity(library, alphas=Alphas, band=FREQ_BAND, eval_other=False, run_d
                 Sweep_Library['Other'][name]['data_type'] = 'Other'
 
     print('Fitting is complete.')
-    return Sweep_Library
+    fit = dict(weights=final_w, alpha=final_alpha, X_Mean=X_Mean, X_Std=X_Std, y_Mean=y_Mean, y_Std=y_Std)
+    return Sweep_Library, fit

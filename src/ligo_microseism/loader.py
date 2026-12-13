@@ -77,7 +77,8 @@ def build_library(cav, Run_Type, Training_Type, base_dir=Base_Dir, quiet_data_li
     Data_Library = {
         'Training': {},
         'Blind_Quiet': {},
-        'Blind_Noisy': {}
+        'Blind_Noisy': {},
+        'Other': {}
     }
 
     Noisy_Blind_Data = [d for i, d in enumerate(noisy_data_list) if i in noisy_blind_idx]
@@ -130,7 +131,7 @@ def build_library(cav, Run_Type, Training_Type, base_dir=Base_Dir, quiet_data_li
                 print(f"Error loading Blind (Quiet) folder {d}: {e}")
 
     elif Run_Type == 'Sweep':
-        Sweep_Other = 'Blind_Noisy' if Training_Type == 'Quiet' else 'Blind_Quiet'
+        Sweep_Other = 'Other'
         for d in Other_Data:
             try:
                 _, X, y, combo, mean_blrms = load_cavity(d, data_type='Noisy' if Training_Type == 'Quiet' else 'Quiet', filter_type='Bandpass' if Bandpass_Blind else 'Highpass', cav=cav)

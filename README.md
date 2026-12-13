@@ -18,6 +18,15 @@ Evaluation results are recorded to the results folder with the run script, to vi
 python scripts/make_figures.py
 ```
 
+### Linearity metrics
+These test how close the FIR gets to the best any linear filter could do, and whether what it leaves behind still depends on the CPS channels (which a non-linear model could use). Add them to a run, or compute them from predictions that are already saved without refitting:
+```bash
+python scripts/run_fir.py --cavity DARM --run-type Sweep --linearity
+python scripts/run_fir.py --cavity ALL --run-type Sweep --linearity-only
+python scripts/make_figures.py --linearity-only
+```
+What every number tests, and which values to expect, is explained in [LINEARITY_GUIDE.md](LINEARITY_GUIDE.md). The figures carry a short version underneath, which `make_figures.py --no-captions` leaves off. Results are saved next to the FIR results as `results/<cavity>_<run type>_<training type>_linearity.json/.npz`.
+
 
 ## Future Work
 The codebase is ready to run parallel trainings and sweeps via the CLI. We are currently migrating our self-test battery into tests/ to establish a strict pytest harness for causality (using the causality_gap horizon) and future-leakage prevention. We are also working on the graphs and tables to get them ready for publication.

@@ -57,7 +57,9 @@ def FC_CPS_Combo (cps):
 # OPtical Targets calculated with suspension actuators
 
 def DARM_OPT_Target (opt):
-  return 0.5*((opt["ETMXM0"]*M0_COEFF + opt["ETMXL1"]*L1_COEFF + opt["ETMXL2"]*L2_COEFF)+(opt["ETMYM0"]*M0_COEFF + opt["ETMYL1"]*L1_COEFF + opt["ETMYL2"]*L2_COEFF) + 2*(opt["BSM1"]*BSM1_COEFF + opt["BSM2"]*BSM2_COEFF))
+  return 0.5*((opt["ETMXM0"]*M0_COEFF + opt["ETMXL1"]*L1_COEFF + opt["ETMXL2"]*L2_COEFF)+
+              (opt["ETMYM0"]*M0_COEFF + opt["ETMYL1"]*L1_COEFF + opt["ETMYL2"]*L2_COEFF) + 
+              2*(opt["BSM1"]*BSM1_COEFF + opt["BSM2"]*BSM2_COEFF))
 
 def PRCL_OPT_Target (opt):
   return (opt["PRM"]*PRMM3_COEFF + opt["PR2M3"]*PR2M3_COEFF + opt["PR2M2"]*PR2M2_COEFF + opt["PR2M1"]*PR2M1_COEFF)
